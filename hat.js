@@ -192,6 +192,10 @@ export async function hatKur({ acilisAtla = false } = {}) {
   const [W0, H0] = boyut();
   const camera = new THREE.PerspectiveCamera(40, W0 / H0, 0.1, 220);
 
+  // Dünya matrislerini three her karede TÜM sahne ağacı için yeniden hesaplar (telefonda karenin ~%8'i).
+  // Bunun yerine matrisGuncelle(): üst düzeyde matrixWorldAutoUpdate=false olan düğüm (sabit ortam,
+  // o an güncellenmeyen makine) hiç dolaşılmaz; matrisi en son hesaplandığı gibi kalır.
+  scene.matrixWorldAutoUpdate = false;
   scene.add(new THREE.HemisphereLight(0xa9c4dc, 0x0b1117, 0.7));
   const gunes = new THREE.DirectionalLight(0xffffff, 1.7);
   gunes.castShadow = true;
@@ -1068,6 +1072,27 @@ export async function hatKur({ acilisAtla = false } = {}) {
   // ölçüm (yalnız ?olc): kare süreleri, makine güncelleme süreleri, derlenmiş program sayısı
   window.HAT_OLCUM = () => olc && { ...olc, upd: { ...olc.upd }, prog: renderer.info.programs.length, kare: renderer.info.render.frame, progAd: renderer.info.programs.map((x) => (x.name || '(adsız)') + '#' + x.id), progAnahtar: renderer.info.programs.map((x) => x.id + '|' + (x.cacheKey || '')) };
   window.HAT_OLCUM_SIFIRLA = () => { if (olc) { olc.tepe = 0; olc.upd = {}; } };
+  // ?olc: kategori başına çizim çağrısı (kategoriyi gizleyip bir kez çizer, farkı verir)
+  window.HAT_KATEGORI = () => {
+    if (!olc) return null;
+    const say = () => { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); return renderer.info.render.calls; };
+    const gizle = (liste, f) => { const e = liste.map((o) => o.visible); liste.forEach((o) => { o.visible = false; }); const c = f(); liste.forEach((o, i) => { o.visible = e[i]; }); return c; };
+    const top = say();
+    const sonuc = { toplam: top };
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
+    renderer.render(scene, camera); sonuc.golge = top - renderer.info.render.calls; renderer.shadowMap.autoUpdate = true;
+    const mk = new Set(yuklu.map((x) => x.kok));
+    const ortam = scene.children.filter((o) => !o.isLight && !mk.has(o) && o.visible);
+    sonuc.ortam = top - gizle(ortam, say);
+    const gor = yuklu.filter((x) => x.kok.visible);
+    const yakin = (x) => x.kutu.distanceToPoint(camera.position) < 30;
+    sonuc.istasyon = top - gizle(gor.filter((x) => x.tur === 'ist').map((x) => x.kok), say);
+    sonuc.arkaAktif = top - gizle(gor.filter((x) => x.tur !== 'ist' && yakin(x)).map((x) => x.kok), say);
+    sonuc.arkaDonuk = top - gizle(gor.filter((x) => x.tur !== 'ist' && !yakin(x)).map((x) => x.kok), say);
+    sonuc.arkaAktifAd = gor.filter((x) => x.tur !== 'ist' && yakin(x)).map((x) => x.id).join(',');
+    sonuc.ucgen = renderer.info.render.triangles;
+    return sonuc;
+  };
   let rafId = 0, gorunur = true, kapandi = false;
   const dongu = () => { if (!rafId && !kapandi) { saat.getDelta(); rafId = requestAnimationFrame(kare); } };
   const gozcu = new IntersectionObserver(([g]) => { gorunur = g.isIntersecting; if (gorunur) dongu(); ses.seviye(); });
@@ -1084,6 +1109,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     // makine kurmak ana iş parçacığını birkaç yüz ms tutar: yalnız kaydırma dururken (takılma hissedilmesin)
     if ((kuyrukT += dt) > 0.2 && ilkHazir && !hmiAcik && performance.now() - sonKaydirma > 400 && Math.abs(s - sHedef) < 0.02) { kuyrukT = 0; kuyrukIsle(); }
     if (!sahneHazir) return;   // derlenmeden çizme
+    const _k0 = performance.now();
     s = lerp(s, sHedef, 1 - Math.exp(-(BOY[0] / BOY[1] < 0.9 ? 4.5 : 7) * dt));   // telefonda daha sakin takip
     if (Math.abs(s - sHedef) < 1e-4) s = sHedef;
 
@@ -1116,6 +1142,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     perde.position.x = acikX;
     perde.material.opacity = lerp(perde.material.opacity, perdeO, 1 - Math.exp(-8 * dt));
 
+    const _k1 = performance.now();
     // görünürlük: sis sınırının ötesi çizilmez; tel yalnız katılaşmamış istasyonda; güncelleme yalnız yakında
     let enYakin = null, enYakinD = 1e9;
     for (const x of yuklu) {
@@ -1124,7 +1151,13 @@ export async function hatKur({ acilisAtla = false } = {}) {
       if (x.kok.visible !== gor) x.kok.visible = gor;
       const tel = x.kok.userData.tel;
       if (tel) { const lazim = acikX < x.kutu.max.x + 0.5; if (tel.visible !== lazim) tel.visible = lazim; }
-      if (gor && (d < 30 || x === hmiAcik)) {
+      // three her karede TÜM nesnelerin dünya matrisini yeniden hesaplar; güncellenmeyen (donmuş/uzak) makinenin
+      // matrisi değişmez → onları matris güncellemesinden çıkar (telefonda karenin en büyük CPU kalemiydi)
+      const guncel = gor && (d < 30 || x === hmiAcik);
+      if (x.kok.matrixWorldAutoUpdate !== guncel) x.kok.matrixWorldAutoUpdate = guncel;
+      if (guncel) { x.donukT = 0; if (x.anlik) anlikBoz(x); }
+      else if (gor && OPT.birlestir && !x.anlik && (x.donukT = (x.donukT || 0) + dt) > 0.6 && !donukKuyruk.includes(x)) donukKuyruk.push(x);
+      if (guncel) {
         const u0 = performance.now();
         try { x.m.update(dt, t); } catch (e) { console.error(e); x.m.update = () => {}; }
         if (olc) olc.upd[x.id] = (olc.upd[x.id] || 0) * 0.9 + (performance.now() - u0) * 0.1;
@@ -1152,7 +1185,9 @@ export async function hatKur({ acilisAtla = false } = {}) {
       spot.target.position.lerp(enYakin.merkez, 1 - Math.exp(-4 * dt));
       spot.position.set(spot.target.position.x + 1, 9, spot.target.position.z + 6);
     }
+    const _k2 = performance.now();
     bantGuncelle(calisiyor ? t : 0);
+    const _k3 = performance.now();
     if (Math.abs(s - sCizilen) > 1e-4 || calisiyor !== calCizilen || katmanKirli) {
       sCizilen = s; calCizilen = calisiyor; katmanKirli = false;
       katmanGuncelle(s);
@@ -1169,9 +1204,13 @@ export async function hatKur({ acilisAtla = false } = {}) {
     }
     if ((ioT += dt) > 0.25) { ioT = 0; if (calisiyor) ioGuncelle(s); }
     if ((hmiT += dt) > 0.25) { hmiT = 0; hmiGuncelle(); }
+    matrisGuncelle();
     const r0 = performance.now();
     renderer.render(scene, camera);
-    if (olc) { const rd = performance.now() - r0; olc.render = olc.render * 0.9 + rd * 0.1; olc.tepe = Math.max(olc.tepe || 0, rd); }
+    if (olc) { const rd = performance.now() - r0; olc.render = olc.render * 0.9 + rd * 0.1; olc.tepe = Math.max(olc.tepe || 0, rd);
+      const P = olc.parca ||= { bas: 0, makine: 0, bant: 0, diger: 0, cizim: 0 }; const a = 0.1;
+      P.bas += ((_k1 - _k0) - P.bas) * a; P.makine += ((_k2 - _k1) - P.makine) * a; P.bant += ((_k3 - _k2) - P.bant) * a; P.diger += ((r0 - _k3) - P.diger) * a; P.cizim += (rd - P.cizim) * a; }
+    if (donukKuyruk.length && Math.abs(s - sHedef) < 0.003) donukIsle(performance.now() + 5);
     if (window.HAT_OLC && (olcT += dt) > 2) { olcT = 0; console.debug('[hat]', JSON.stringify(window.HAT_DURUM())); }
   }
 
@@ -1184,6 +1223,125 @@ export async function hatKur({ acilisAtla = false } = {}) {
     if (e.key !== 'Enter' || e.target.closest?.('button,a,input,select,textarea')) return;
     if (!$('#acilis').hidden && !$('#basla').disabled && !calisiyor) $('#basla').click();
   }, SIG);
+
+  const OPT = { birlestir: true, matris: true };
+  if (olc) window.HAT_OPT = (o) => { Object.assign(OPT, o); if (!OPT.birlestir) for (const x of yuklu) if (x.anlik) anlikBoz(x); return { ...OPT }; };
+  function matrisGuncelle() {
+    for (const o of scene.children) {
+      if (o.matrixWorldAutoUpdate === false && OPT.matris) continue;
+      o.updateMatrixWorld();
+    }
+  }
+
+  // ---------------------------------------------------------------- donuk makine anlık birleşimi
+  // Uzaktaki makine güncellenmezken (donuk) görüntüsü değişmez: o anki pozuyla tüm opak parçaları malzeme
+  // başına tek mesh'e toplanır (Sanal Fabrika'nın sabitle()'si hareketli parçaları dışarıda bırakır; donukken
+  // onlar da sabittir). Asıl parçalar katman maskesiyle çizimden çıkar (görünürlükleri modülün kalır).
+  // Makine yeniden güncellenmeye başladığı karede birleşim atılır → görüntü birebir aynı.
+  const donukKuyruk = [];
+  let donukIs = null;
+  const _ters = new THREE.Matrix4(), _rel = new THREE.Matrix4();
+  const varsayilanOBR = THREE.Object3D.prototype.onBeforeRender;
+  function birlesebilir(o) {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return false;
+    const mt = o.material, g = o.geometry;
+    if (mt.transparent || mt.transmission > 0 || o.layers.mask !== 1 || o.onBeforeRender !== varsayilanOBR) return false;
+    if (!g.attributes.position || g.morphAttributes.position || g.drawRange.start !== 0 || g.drawRange.count !== Infinity) return false;
+    for (const k in g.attributes) if (g.attributes[k].isInterleavedBufferAttribute) return false;
+    return true;
+  }
+  function* anlikUret(x) {
+    const kok = x.kok;
+    kok.updateMatrixWorld(true);
+    _ters.copy(kok.matrixWorld).invert();
+    const kovalar = new Map();
+    const gez = (o) => {
+      if (!o.visible) return;
+      if (birlesebilir(o)) {
+        const g = o.geometry;
+        _rel.multiplyMatrices(_ters, o.matrixWorld);
+        const ters = _rel.determinant() < 0;
+        const adlar = Object.keys(g.attributes).sort().map((k) => { const a = g.attributes[k]; return `${k}:${a.itemSize}:${a.normalized}:${a.array.constructor.name}`; }).join(',');
+        const anahtar = `${o.material.id}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}|${g.index ? 1 : 0}|${adlar}`;
+        let k = kovalar.get(anahtar);
+        if (!k) kovalar.set(anahtar, (k = { o, list: [] }));
+        k.list.push({ o, rel: _rel.clone(), ters });
+      }
+      for (const c of o.children) gez(c);
+    };
+    gez(x.m.group);
+    yield;
+    const grup = new THREE.Group();
+    grup.matrixAutoUpdate = false;
+    const gizlenen = [];
+    for (const k of kovalar.values()) {
+      if (k.list.length < 2) continue;
+      const geos = k.list.map(({ o, rel, ters }) => {
+        const gg = new THREE.BufferGeometry();
+        for (const ad in o.geometry.attributes) gg.setAttribute(ad, o.geometry.attributes[ad].clone());
+        if (o.geometry.index) gg.setIndex(o.geometry.index.clone());
+        gg.applyMatrix4(rel);
+        if (ters) {   // aynalı parça: üçgen sarımını çevir (birleşik mesh'in determinantı pozitif)
+          if (gg.index) { const ix = gg.index.array; for (let i = 0; i + 2 < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } }
+          else for (const ad in gg.attributes) {
+            const a = gg.attributes[ad].array, n = gg.attributes[ad].itemSize;
+            for (let v = 0; v + 2 < gg.attributes[ad].count; v += 3) for (let c = 0; c < n; c++) { const i1 = (v + 1) * n + c, i2 = (v + 2) * n + c; const t = a[i1]; a[i1] = a[i2]; a[i2] = t; }
+          }
+        }
+        return gg;
+      });
+      let mg = null;
+      try { mg = mergeGeometries(geos, false); } catch { mg = null; }
+      for (const gg of geos) gg.dispose();
+      if (mg) {
+        const m = new THREE.Mesh(mg, k.o.material);
+        m.castShadow = k.o.castShadow; m.receiveShadow = k.o.receiveShadow; m.renderOrder = k.o.renderOrder;
+        m.matrixAutoUpdate = false; m.raycast = () => {};
+        grup.add(m);
+        for (const { o } of k.list) gizlenen.push(o);
+      }
+      yield;
+    }
+    return { grup, gizlenen };
+  }
+  function donukIsle(sinir) {
+    while (performance.now() < sinir) {
+      if (!donukIs) {
+        const x = donukKuyruk.shift();
+        if (!x) return;
+        if (x.anlik || x.kok.matrixWorldAutoUpdate || !x.kok.visible) continue;   // bu arada canlandı / uzaklaştı
+        donukIs = { x, it: anlikUret(x) };
+      }
+      const { x, it } = donukIs;
+      if (x.kok.matrixWorldAutoUpdate) { donukIs = null; continue; }   // üretim sürerken canlandı: bırak
+      const r = it.next();
+      if (!r.done) continue;
+      donukIs = null;
+      const { grup, gizlenen } = r.value;
+      if (!grup.children.length) { x.anlik = { grup: null, gizlenen: [] }; continue; }
+      for (const o of gizlenen) o.layers.disableAll();
+      x.kok.add(grup);
+      grup.updateMatrixWorld(true);
+      x.anlik = { grup, gizlenen };
+    }
+  }
+  function anlikBoz(x) {
+    const a = x.anlik; x.anlik = null; x.donukT = 0;
+    if (!a.grup) return;
+    for (const o of a.gizlenen) o.layers.set(0);
+    x.kok.remove(a.grup);
+    for (const m of a.grup.children) m.geometry.dispose();
+  }
+
+  // sabit ortam (zemin, ızgara, konveyör gövdesi, tabelalar, kapı): matrisleri bir kez hesaplanır, sonra dondurulur.
+  // Hareket edenler hariç: ışıklar, ışık hedefleri (Object3D), tarama perdesi. Makineler döngüde ayrıca yönetilir.
+  function statikDondur() {
+    scene.updateMatrixWorld(true);
+    for (const o of scene.children) {
+      if (o.isLight || o.type === 'Object3D' || o === perde || o.userData.makineId) continue;
+      o.matrixWorldAutoUpdate = false;
+    }
+  }
 
   // ---------------------------------------------------------------- temizlik (ana.js hatsiz() çağırır)
   function kapat() {
@@ -1208,6 +1366,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     await sinirli(Promise.all([document.fonts.ready.catch(() => {}), lib.dokaLogoHazir]), 4000);
     await sinirli(derle(scene), 8000);
     sahneHazir = true;
+    statikDondur();
     const ilk = kuyruk.shift();
     try { await makineYukle(ilk.yer, 'ist', ilk.b); } catch (e) { console.error(e); }
     ilkHazir = true;
@@ -1232,6 +1391,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     await sinirli(derle(scene), 8000);
     iz('sahne-derlendi');
     sahneHazir = true;
+    statikDondur();
     const ilk = kuyruk.shift();
     satirYaz(`&gt; ${nokta(`${B.modul} ${ilk.yer.id}.js`)}<span id="m-ilk" class="sari">${B.yuk}</span>`);
     try { await makineYukle(ilk.yer, 'ist', ilk.b); $('#m-ilk').className = 'ok'; $('#m-ilk').textContent = 'OK'; }
