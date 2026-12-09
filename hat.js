@@ -463,11 +463,19 @@ export async function hatKur({ acilisAtla = false } = {}) {
     const kenarlar = [];
     const malzemeler = new Set();
     const yerelIsik = [];   // bu makinenin ışıkları (paralel yüklemede başka makineyle karışmasın)
+    kok.updateMatrixWorld(true);   // sabitle() yeni mesh ekledi; gölge boyutu dünya ölçeğiyle hesaplanır
     m.group.traverse((o) => {
       if (o.isLight) { o.visible = false; o.castShadow = false; yerelIsik.push(o); return; }
       if (!o.isMesh) return;
       // istasyonlar gölge düşürür; hepsi gölge alır (arka sıra gölge düşürmez: gölge haritası ucuz kalsın)
-      o.castShadow = tur === 'ist'; o.receiveShadow = true;
+      // küçük parçalar (yarıçap < 10 cm: vida, somun, LED) gölge düşürmez — gölgeleri birkaç piksel, gölge
+      // geçişinin çizim çağrılarının yarısından çoğu (Sanal Fabrika'nın kendi kuralıyla aynı)
+      let golge = tur === 'ist';
+      if (golge && o.geometry) {
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        golge = o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() >= 0.1;
+      }
+      o.castShadow = golge; o.receiveShadow = true;
       for (const mt of [].concat(o.material)) malzemeler.add(mt);
       if (tur !== 'ist' || o.isInstancedMesh || o.isSkinnedMesh) return;
       const pos = o.geometry?.attributes?.position;
@@ -1071,6 +1079,24 @@ export async function hatKur({ acilisAtla = false } = {}) {
   const olc = new URLSearchParams(location.search).has('olc') ? { upd: {}, render: 0 } : null;
   // ölçüm (yalnız ?olc): kare süreleri, makine güncelleme süreleri, derlenmiş program sayısı
   window.HAT_OLCUM = () => olc && { ...olc, upd: { ...olc.upd }, prog: renderer.info.programs.length, kare: renderer.info.render.frame, progAd: renderer.info.programs.map((x) => (x.name || '(adsız)') + '#' + x.id), progAnahtar: renderer.info.programs.map((x) => x.id + '|' + (x.cacheKey || '')) };
+  // ?olc: ekranda küçük ölçüm satırı (telefonda gerçek kare hızını görmek için; normal ziyaretçide yok)
+  if (olc) {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:9999;font:11px/1.3 monospace;color:#39c5cf;background:#0b1117cc;padding:3px 6px;border-radius:4px;pointer-events:none';
+    document.body.append(el);
+    let n = 0, t0 = performance.now(), enKotu = 0, son = t0;
+    const say = (t) => {
+      if (kapandi) return;
+      n++; enKotu = Math.max(enKotu, t - son); son = t;
+      if (t - t0 > 1000) {
+        const d = window.HAT_DURUM?.() || {};
+        el.textContent = `${Math.round((n * 1000) / (t - t0))} fps · en uzun ${Math.round(enKotu)} ms · dpr ${d.dpr} · çağrı ${renderer.info.render.calls} · makine ${d.makine}`;
+        n = 0; t0 = t; enKotu = 0;
+      }
+      requestAnimationFrame(say);
+    };
+    requestAnimationFrame(say);
+  }
   window.HAT_OLCUM_SIFIRLA = () => { if (olc) { olc.tepe = 0; olc.upd = {}; } };
   // ?olc: kategori başına çizim çağrısı (kategoriyi gizleyip bir kez çizer, farkı verir)
   window.HAT_KATEGORI = () => {
@@ -1079,8 +1105,12 @@ export async function hatKur({ acilisAtla = false } = {}) {
     const gizle = (liste, f) => { const e = liste.map((o) => o.visible); liste.forEach((o) => { o.visible = false; }); const c = f(); liste.forEach((o, i) => { o.visible = e[i]; }); return c; };
     const top = say();
     const sonuc = { toplam: top };
-    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
-    renderer.render(scene, camera); sonuc.golge = top - renderer.info.render.calls; renderer.shadowMap.autoUpdate = true;
+    // gölge geçişi info'yu sıfırlamadan önce çizilir: autoReset kapalıyken ölç
+    const auEski = renderer.shadowMap.autoUpdate;
+    renderer.info.autoReset = false; renderer.info.reset(); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+    const golgeli = renderer.info.render.calls; renderer.info.reset();
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; renderer.render(scene, camera);
+    sonuc.golge = golgeli - renderer.info.render.calls; renderer.shadowMap.autoUpdate = auEski; renderer.info.autoReset = true;
     const mk = new Set(yuklu.map((x) => x.kok));
     const ortam = scene.children.filter((o) => !o.isLight && !mk.has(o) && o.visible);
     sonuc.ortam = top - gizle(ortam, say);
@@ -1091,6 +1121,9 @@ export async function hatKur({ acilisAtla = false } = {}) {
     sonuc.arkaDonuk = top - gizle(gor.filter((x) => x.tur !== 'ist' && !yakin(x)).map((x) => x.kok), say);
     sonuc.arkaAktifAd = gor.filter((x) => x.tur !== 'ist' && yakin(x)).map((x) => x.id).join(',');
     sonuc.ucgen = renderer.info.render.triangles;
+    const gk = {};
+    for (const o of scene.children) { if (!o.visible) continue; let n = 0; o.traverseVisible((c) => { if (c.castShadow && (c.isMesh) && c.layers.mask === 1) n++; }); if (n) { const ad = o.userData.makineId || o.type; gk[ad] = (gk[ad] || 0) + n; } }
+    sonuc.golgeKaynak = gk;
     return sonuc;
   };
   let rafId = 0, gorunur = true, kapandi = false;
@@ -1205,6 +1238,9 @@ export async function hatKur({ acilisAtla = false } = {}) {
     if ((ioT += dt) > 0.25) { ioT = 0; if (calisiyor) ioGuncelle(s); }
     if ((hmiT += dt) > 0.25) { hmiT = 0; hmiGuncelle(); }
     matrisGuncelle();
+    // telefonda gölge haritası iki karede bir (harita + matrisi birlikte kalır: kamera kayınca gölge kaymaz,
+    // yalnız hareketli parçanın gölgesi 30 Hz güncellenir)
+    if (GOLGE_SEYREK) renderer.shadowMap.needsUpdate = (golgeSay = (golgeSay + 1) % 2) === 0;
     const r0 = performance.now();
     renderer.render(scene, camera);
     if (olc) { const rd = performance.now() - r0; olc.render = olc.render * 0.9 + rd * 0.1; olc.tepe = Math.max(olc.tepe || 0, rd);
@@ -1225,6 +1261,9 @@ export async function hatKur({ acilisAtla = false } = {}) {
   }, SIG);
 
   const OPT = { birlestir: true, matris: true };
+  const GOLGE_SEYREK = matchMedia('(pointer: coarse)').matches;
+  let golgeSay = 0;
+  if (GOLGE_SEYREK) renderer.shadowMap.autoUpdate = false;
   if (olc) window.HAT_OPT = (o) => { Object.assign(OPT, o); if (!OPT.birlestir) for (const x of yuklu) if (x.anlik) anlikBoz(x); return { ...OPT }; };
   function matrisGuncelle() {
     for (const o of scene.children) {
