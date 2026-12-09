@@ -542,7 +542,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     const cx = b.ist.id === 'konteyner' ? b.ist.kutu.x0 + 9 : k.cx;   // konteyner: gövde + panel dizisinin başı
     if (dar) {
       const mx = b.ist.id === 'konteyner' ? cx : b.ist.kutu.cx;
-      return { p: [mx, 4.6 + mesafe * 0.08, Math.min(k.z1, 4) + mesafe * 1.35], h: [mx, 1.3, Math.max(k.cz, -2)] };
+      return { p: [mx, 4.4 + mesafe * 0.1, Math.min(k.z1, 4) + mesafe * 1.12], h: [mx, 1.0, Math.max(k.cz, -2)] };
     }
     const kay = Math.min(w * 0.22, 3);
     return { p: [cx - kay - 0.6, 3.0 + mesafe * 0.06, Math.min(k.z1, 4) + mesafe], h: [cx - kay, 1.2, Math.max(k.cz, -2)] };
@@ -562,6 +562,24 @@ export async function hatKur({ acilisAtla = false } = {}) {
   }
   DURAK = duraklar();
   const K = DURAK.length;
+  // Telefonda tek kaydırma = tek istasyon: her durağa görünmez bir yakalama noktası (CSS scroll-snap yalnız
+  // ≤760 px'te açık; snap-stop: always hızlı fırlatmada da durak atlatmaz). 64 px = üst şerit payı (scroll-padding).
+  // K durak + 1: içeriğin başı (hat bitince yakalama içeriğe bırakır, ziyaretçi hatta sıkışmaz)
+  const durakIsaret = Array.from({ length: K + 1 }, () => { const d = document.createElement('div'); d.className = 'hat-durak'; d.setAttribute('aria-hidden', 'true'); hatSec.appendChild(d); return d; });
+  function durakIsaretle() {
+    const boy = hatSec.offsetHeight - innerHeight;
+    durakIsaret.forEach((d, k) => { d.style.top = `${Math.round(k < K ? (k / (K - 1)) * boy + 64 : hatSec.offsetHeight)}px`; });
+  }
+  // zorunlu yakalama yalnız telefonda ve hat ekranın yarısından çoğunu kaplarken (içerik serbest kayar)
+  function snapGuncelle() {
+    const r = hatSec.getBoundingClientRect();
+    const ac = innerWidth / innerHeight < 0.9 && !hatSec.hidden && r.bottom > innerHeight * 0.5 && !document.body.classList.contains('kilitli');
+    document.documentElement.classList.toggle('hat-snap', ac);
+  }
+  durakIsaretle();
+  // telefonda (dikey) daha geniş açı: makineler kadraja sığsın
+  const fovAyarla = (w, h) => { camera.fov = w / h < 0.9 ? 55 : 40; camera.updateProjectionMatrix(); };
+  fovAyarla(...boyut());
   const kamP = new THREE.Vector3(...DURAK[0].p), kamH = new THREE.Vector3(...DURAK[0].h);
   camera.position.copy(kamP); camera.lookAt(kamH);
 
@@ -685,7 +703,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     scrollTo({ top: hatSec.offsetTop + (k / (K - 1)) * boy, behavior: davranis });
   }
   let sonKaydirma = 0;
-  addEventListener('scroll', () => { sHedef = hatOrani() * (K - 1); sonKaydirma = performance.now(); }, { passive: true, signal: ac.signal });
+  addEventListener('scroll', () => { sHedef = hatOrani() * (K - 1); sonKaydirma = performance.now(); snapGuncelle(); }, { passive: true, signal: ac.signal });
 
   const _dk = { p: new THREE.Vector3(), h: new THREE.Vector3() };
   function durakKonum(sv) {
@@ -837,6 +855,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     hmiAcik = null; hmiKamera = null; viewKayHedef = 0; sCizilen = -1;
     hmi.hidden = true;
     document.body.classList.remove('kilitli', 'hmi-acik');
+    snapGuncelle();
     for (const el of arkaPlan()) el.inert = false;
     hmiDonus?.focus?.({ preventScroll: true });
     hmiDonus = null;
@@ -973,6 +992,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     }
     document.body.classList.remove('kilitli');
     calistir();
+    snapGuncelle();
   }
 
   // dil değişimi (klasik.js yayınlar): 3D katmanın tüm metinleri yeniden yazılır
@@ -1015,11 +1035,12 @@ export async function hatKur({ acilisAtla = false } = {}) {
     if (boyutIstek) return;
     boyutIstek = requestAnimationFrame(() => {
       boyutIstek = 0;
+      durakIsaretle(); snapGuncelle();   // adres çubuğu innerHeight'ı değiştirir: yakalama noktaları her seferinde yenilenir
       const [w, h] = boyut();
       if (w === BOY[0] && h === BOY[1]) return;   // mobil adres çubuğu vb.: boyut aynıysa tuval yeniden ayrılmaz
       BOY = [w, h];
       renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
+      camera.aspect = w / h; fovAyarla(w, h);
       DURAK = duraklar();
     });
   }, SIG);
@@ -1051,7 +1072,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     // makine kurmak ana iş parçacığını birkaç yüz ms tutar: yalnız kaydırma dururken (takılma hissedilmesin)
     if ((kuyrukT += dt) > 0.2 && ilkHazir && !hmiAcik && performance.now() - sonKaydirma > 400 && Math.abs(s - sHedef) < 0.02) { kuyrukT = 0; kuyrukIsle(); }
     if (!sahneHazir) return;   // derlenmeden çizme
-    s = lerp(s, sHedef, 1 - Math.exp(-7 * dt));
+    s = lerp(s, sHedef, 1 - Math.exp(-(BOY[0] / BOY[1] < 0.9 ? 4.5 : 7) * dt));   // telefonda daha sakin takip
     if (Math.abs(s - sHedef) < 1e-4) s = sHedef;
 
     let hedef = durakKonum(s);
@@ -1063,7 +1084,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
     viewKay = lerp(viewKay, viewKayHedef, 1 - Math.exp(-5 * dt));
     const [w, h] = BOY;
     // telefonda metin alt yarıyı kaplar: görüntü yukarı kaydırılır, makineler üst yarıda kalır
-    const oy = !hmiAcik && w / h < 0.9 ? h * 0.17 : 0;
+    const oy = !hmiAcik && w / h < 0.9 ? h * 0.07 : 0;
     if (viewKay > 0.002 || oy) camera.setViewOffset(w, h, w * viewKay, oy, w, h);
     else if (camera.view?.enabled) camera.clearViewOffset();
 
