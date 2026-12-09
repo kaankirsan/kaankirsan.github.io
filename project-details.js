@@ -44,7 +44,6 @@ window.PROJECT_DETAILS = {
     sim: {
       intro: "Projenin canli simulasyon halefi Robot Sim: ROS 2 + Gazebo uzerinde depo temali sahada paletli robot + 6 eksenli UR5e kol. Tarayicidan surulur, haritaya tiklanarak otonom hedef verilir, nesne secilip tam otonom pick & place gorevi baslatilir; Oculus Quest 2 ile deponun dijital ikizi icinde VR kontrol de mumkun. Asagidaki adresler canli sistemden yayin yapar.",
       note: "Canli demo yalnizca belirli saatlerde aciktir. Adresler yanit vermiyorsa demo o an kapali demektir; randevu icin iletisime gecebilirsiniz.",
-      password: "1234",
       links: [
         {
           label: "Kontrol Merkezi (PWA)",

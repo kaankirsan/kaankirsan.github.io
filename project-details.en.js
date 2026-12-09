@@ -43,7 +43,6 @@ window.PROJECT_DETAILS_EN = {
     sim: {
       intro: "The project's live simulation successor, Robot Sim: a tracked robot + 6-axis UR5e arm in a warehouse-themed site on ROS 2 + Gazebo. Drive it from the browser, set autonomous goals by clicking on the map, or select an object to start a fully autonomous pick & place task; VR control inside the warehouse digital twin is also possible with Oculus Quest 2. The addresses below stream from the live system.",
       note: "The live demo is only available at certain hours. If the addresses do not respond, the demo is currently offline; feel free to get in touch to arrange a session.",
-      password: "1234",
       links: [
         {
           label: "Control Center (PWA)",
