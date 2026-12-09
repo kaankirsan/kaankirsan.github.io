@@ -31,12 +31,15 @@ const IZ = {
   konteyner: [16, 37, 0, 15.5], sunucu: [24, 9.2, 2, -0.6],
   solarbot: [8.4, 5.8, 0, 0], hedef: [6.2, 4.2, 0, 0], sasi: [16, 6.4, 0, 0],
   earac: [8.4, 5.6, -0.25, -0.15], iha: [9.4, 7.8, -0.1, -0.1], ebisiklet: [9, 7.6, -0.3, -0.2],
+  sacpres: [7.4, 4.0, 0.45, 0.2], saft: [5.0, 3.6, 0, 0], fikstur: [8.2, 6.4, 0.4, -1.8], taslama: [5.0, 3.0, 0.15, 0],
+  disacma: [3.8, 2.3, -0.1, 0.15], yikama: [8.2, 3.2, 0, 0.3], bigbag: [20, 9.6, 2.1, -0.5], fk1000: [29, 17, 0, 1],
 };
 const BOLGE_TANIM = [
   { harf: 'A', ad: 'TEST SİSTEMLERİ', ist: { id: 'pompatest', slug: 'pompa-test' }, arka: ['jetyakit', 'vagon'] },
-  { harf: 'B', ad: 'OTOMASYON', ist: { id: 'kaynak', slug: 'welding' }, arka: ['pres', 'konveyor', 'yangin'] },
+  { harf: 'B', ad: 'OTOMASYON', ist: { id: 'kaynak', slug: 'welding' },
+    arka: ['pres', 'yangin', 'sacpres', 'saft', 'taslama', 'disacma'], arka2: ['konveyor', 'fikstur', 'yikama', 'bigbag'] },
   { harf: 'C', ad: 'ENERJİ & IoT', ist: { id: 'konteyner', slug: 'container', ry: Math.PI / 2, z: -4.5, onSim: 90 }, arka: ['sunucu'] },
-  { harf: 'D', ad: 'ROBOTİK & SAVUNMA', ist: { id: 'solarbot', slug: 'solarbot' }, arka: ['hedef', 'sasi'] },
+  { harf: 'D', ad: 'ROBOTİK & SAVUNMA', ist: { id: 'solarbot', slug: 'solarbot' }, arka: ['hedef', 'sasi'], arka2: ['fk1000'] },
   { harf: 'E', ad: 'KİŞİSEL AR-GE', ist: { id: 'earac', slug: 'personal-projects' }, arka: ['iha', 'ebisiklet'] },
 ];
 // 3D katmanın arayüz metinleri (makine içi etiketler Sanal Fabrika'dan Türkçe gelir, çevrilmez)
@@ -77,6 +80,7 @@ const YAZI = {
 };
 const ARKA_Z = -7.5;          // bu z'nin gerisi tarama perdesinden muaf (hep katı)
 const ARKA_SIRA_Z = -15;      // arka sıra makinelerinin ayak izi merkezi
+const ARKA_SIRA_Z2 = -31;     // ikinci arka sıra (kalabalık bölgeler; 23 makinenin tamamı hatta)
 const BANT_Z = 4.6, BANT_Y = 0.85, HIZ = 0.8;
 
 // dünya ayak izi kutusu (kök x,z + dönüş) → {x0,x1,z0,z1,cx,cz,w,d}
@@ -98,15 +102,22 @@ function yerlesimKur() {
     const k = izKutu(t.ist.id, 0, rz, ry);
     const istRx = x0 + 6 - k.x0;
     const istKutu = izKutu(t.ist.id, istRx, rz, ry);
-    let ax = x0 + 2;
-    const arka = t.arka.map((id) => {
-      const kk = izKutu(id, 0, 0);
-      const rx = ax - kk.x0;
-      const rzA = ARKA_SIRA_Z - kk.cz;
-      ax += kk.w + 3;
-      return { id, rx, rz: rzA, kutu: izKutu(id, rx, rzA) };
-    });
-    const x1 = Math.max(istKutu.x1 + 8, ax + 2);
+    // arka sıralar: soldan sağa paketlenir; ikinci sıra daha geride (sis içinde loş)
+    const sira = (liste, zMerkez, ikinci = false) => {
+      let ax = x0 + 2;
+      const r = (liste || []).map((id) => {
+        const kk = izKutu(id, 0, 0);
+        const rx = ax - kk.x0;
+        const rzA = zMerkez - kk.cz;
+        ax += kk.w + 3;
+        return { id, rx, rz: rzA, kutu: izKutu(id, rx, rzA), ikinci };
+      });
+      return [r, ax];
+    };
+    const [arka1, ax1] = sira(t.arka, ARKA_SIRA_Z);
+    const [arka2, ax2] = sira(t.arka2, ARKA_SIRA_Z2, true);
+    const arka = arka1.concat(arka2);
+    const x1 = Math.max(istKutu.x1 + 8, ax1 + 2, t.arka2 ? ax2 + 2 : 0);
     const proje = VERI.projeler.find((p) => p.slug === t.ist.slug) || {};
     bolgeler.push({ ...t, i, x0, x1, no: String(i + 1).padStart(2, '0'), proje, ist: { ...t.ist, rx: istRx, rz, ry, kutu: istKutu }, arka });
     x = x1;
@@ -197,7 +208,7 @@ export async function hatKur({ acilisAtla = false } = {}) {
   // Makinelerin kendi ışıkları (kaynak arkı, konteyner projektörü...) görünmez tutulur; yakındakilerin
   // konum/renk/şiddeti her kare bu sabit havuza kopyalanır → ışık sayısı hiç değişmez.
   const havuz = { PointLight: [], SpotLight: [] };
-  for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffffff, 0, 6, 2); havuz.PointLight.push(l); scene.add(l); }
+  for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffffff, 0, 6, 2); havuz.PointLight.push(l); scene.add(l); }
   { const l = new THREE.SpotLight(0xffffff, 0, 40, 0.8, 0.5, 1.6); havuz.SpotLight.push(l); scene.add(l, l.target); }
   const makineIsiklari = [];   // {kaynak, x (yuklu kaydı)}
 
@@ -513,7 +524,8 @@ export async function hatKur({ acilisAtla = false } = {}) {
   const kuyruk = [];
   for (const b of YER.bolgeler) {
     kuyruk.push({ tur: 'ist', b, yer: { id: b.ist.id, rx: b.ist.rx, rz: b.ist.rz, ry: b.ist.ry, onSim: b.ist.onSim }, x: b.ist.kutu.cx });
-    for (const a of b.arka) kuyruk.push({ tur: 'arka', b, yer: { id: a.id, rx: a.rx, rz: a.rz }, x: a.kutu.cx });
+    // telefonda ikinci arka sıra yüklenmez (uzakta, sisin içinde küçük kalır; bellek/pil tasarrufu)
+    for (const a of b.arka) if (!(a.ikinci && matchMedia('(max-width: 760px)').matches)) kuyruk.push({ tur: 'arka', b, yer: { id: a.id, rx: a.rx, rz: a.rz }, x: a.kutu.cx });
   }
   let yukleniyor = false;
   async function kuyrukIsle() {
