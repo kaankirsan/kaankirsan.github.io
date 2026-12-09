@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="/images/robot-logo.png">
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <style>
-  :root { --ac:#58a6ff; --bg:#0a0c10; --fg:#e6edf3; --fg3:#8b949e; --bd:rgba(255,255,255,0.08); --sf:rgba(255,255,255,0.05); }
+  :root { --ac:#39c5cf; --bg:#0b1117; --fg:#dfe6ec; --fg3:#8b97a3; --bd:rgba(255,255,255,0.08); --sf:rgba(255,255,255,0.05); }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
          background:var(--bg); color:var(--fg); font-family:'Space Grotesk',Helvetica,sans-serif;
@@ -22,7 +22,7 @@
   a { display:inline-block; padding:13px 22px; border-radius:11px; text-decoration:none;
       font-weight:500; font-size:15px; transition:transform .2s ease, border-color .2s ease; }
   a:hover { transform:translateY(-2px); }
-  .primary { background:var(--ac); color:#08111e; }
+  .primary { background:var(--ac); color:#071014; }
   .ghost { border:1px solid var(--bd); color:var(--fg); background:var(--sf); }
 </style>
 </head>
@@ -44,7 +44,7 @@
   // their new hash route instead of dead-ending the visitor.
   var SLUGS = ["sanal-fabrika","solarbot","container","testing","welding","warehouse","mobile-target",
                "wagon-testing","troubleshooting","resistance-automation","webserver-setup",
-               "other-machines","exhibitions-training","personal-projects","elektrikli-bisiklet"];
+               "other-machines","exhibitions-training","personal-projects","elektrikli-bisiklet","pompa-test"];
   var m = location.pathname.match(/\/projects\/([a-z0-9-]+)\.html$/i);
   if (m && SLUGS.indexOf(m[1].toLowerCase()) !== -1) {
     var target = "/#/p/" + m[1].toLowerCase();

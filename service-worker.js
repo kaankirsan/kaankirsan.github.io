@@ -14,12 +14,11 @@ self.addEventListener('install', () => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // Purge every cache on this origin. The old worker used the 'portfolio-'
-    // prefix, but this site stores nothing in Cache Storage, so deleting
-    // unconditionally also catches any older naming scheme. This runs once.
     try {
+      // Yalnız eski portföy önbelleği ('portfolio-'): aynı alan adındaki Sanal Fabrika'nın (Quest
+      // çevrimdışı) önbelleğine dokunulmaz.
       const names = await caches.keys();
-      await Promise.all(names.map((n) => caches.delete(n)));
+      await Promise.all(names.filter((n) => n.startsWith('portfolio-')).map((n) => caches.delete(n)));
     } catch (e) {}
 
     try {
