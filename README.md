@@ -19,7 +19,7 @@ project-details.js    window.PROJECT_DETAILS: proje ayrıntıları (#/p/<slug>);
 assets/vendor/three/  three r184, küçültülmüş (importmap 'three' buraya; fabrika sürüm yükseltirse yeniden üret)
 assets/fonts/         404.html'in yazı tipleri; ana sayfa /fabrika/vendor/fonts'u kullanır
 assets/*.pdf          CV: Kaan_Kırşan_Detailed_CV.pdf (TR, eski bağlantılar için ad korunur), Kaan_Kirsan_CV_EN.pdf
-images/projects/      Orijinal proje fotoğrafları ve videoları
+images/projects/      Orijinal proje fotoğrafları ve videoları: YALNIZ YERELDE (.gitignore), depoya girmez
 images/web/           Web sürümleri: <ad>-480/800/1600.webp (srcset), <ad>-web.mp4
 images/fabrika/       Sanal fabrika görüntüleri; vaka-<makine>.mp4/.webp = öne çıkan projelerin 3D döngüleri
 404.html              Eski /projects/<slug>.html adreslerini #/p/<slug>'a yönlendirir
@@ -30,8 +30,13 @@ tools/                Geliştirme (yayına girmez): sunucu.py, optimize-media.py
 ## Yeni görsel / video eklerken
 
 1. Dosyayı `images/projects/` altına koy, `project-details.js` (ve `.en.js`) içinde galeriye/videolara ekle.
+   Bu klasör depoya girmez; orijinaller bilgisayarında (ve yedeğinde) kalır.
 2. Web sürümlerini üret: `python -I tools/optimize-media.py hepsi` (Pillow + ffmpeg). Kart kapağıysa 480'lik
-   sürüm de gerekir (`images/web/<ad>-480.webp`). Web sürümü yoksa sayfa orijinal dosyayı gösterir.
+   sürüm de gerekir (`images/web/<ad>-480.webp`).
+3. Yalnız `images/web/` altındaki yeni dosyaları commit'le. Web sürümü yoksa sitede o görsel/video görünmez,
+   çünkü yedek olarak açılan orijinal artık yayında değil.
+
+Neden: orijinaller ve eski sürümleri depoyu 2 GB'ın üstüne çıkarıyordu (GitHub Pages için önerilen sınır 1 GB).
 
 ## Yerelde çalıştırma
 

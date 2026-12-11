@@ -25,3 +25,7 @@ build/
 # Temporary files
 *.tmp
 *.temp
+
+# Orijinal proje fotoğraf/videoları yalnız yerelde tutulur (depo boyutu için).
+# Sitede images/web/ altındaki web sürümleri yayınlanır; yenilerini tools/optimize-media.py üretir.
+images/projects/
