@@ -19,8 +19,8 @@ export const KISI = {
  "simdi": {
   "kurum": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş.",
   "kisa": "OEDAŞ",
-  "birim": "Eskişehir İl Müdürlüğü",
-  "rol": "Sistem İşletme Uzman Yardımcısı",
+  "birim": "Eskişehir",
+  "rol": "Elektrik-Elektronik Mühendisi",
   "bas": "ARALIK 2026"
  },
  "hero": {
@@ -32,7 +32,7 @@ export const KISI = {
   "metin": "Elektrik dağıtımından savunma test sistemlerine, üretim hatlarından robotlara; donanım, pano, PLC/SCADA ve yazılımı tek elden kurup sahada çalışır halde teslim eden bir Elektrik-Elektronik Mühendisiyim."
  },
  "hakkimda": [
-  "Aralık 2026'dan bu yana OEDAŞ'ta sistem işletme alanında çalışıyorum. Öncesinde altı yıl Doka Mühendislik'te endüstriyel otomasyon ve robotik projeleri yürüttüm. Görüntü işleme, motor kontrolü ve PLC sistemleri temel uzmanlık alanlarım; gömülü sistemler, IoT ve web geliştirme tarafında da üretim yapıyorum.",
+  "Aralık 2026'dan bu yana OEDAŞ'ta Elektrik-Elektronik Mühendisi olarak çalışıyorum. Öncesinde altı yıl, Ekim 2025'e kadar kurucu ortak olarak, Doka Mühendislik'te endüstriyel otomasyon ve robotik projeleri yürüttüm. Görüntü işleme, motor kontrolü ve PLC sistemleri temel uzmanlık alanlarım; gömülü sistemler, IoT ve web geliştirme tarafında da üretim yapıyorum.",
   "Dinamik, veriye dayalı karar alan ve kriz anlarında soğukkanlılığını koruyan bir yapım var. Amacım teknolojik sınırları zorlayan, yüksek kalite standartlarına sahip disiplinlerarası ekiplerde değer yaratmak."
  ],
  "iletisim": [
@@ -72,13 +72,13 @@ export const KISI = {
   {
    "tarih": "ARALIK 2026 — GÜNÜMÜZ",
    "guncel": true,
-   "rol": "Sistem İşletme Uzman Yardımcısı",
-   "yer": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş. · Eskişehir İl Müdürlüğü",
-   "metin": "Elektrik dağıtım şebekesinin sistem işletme biriminde görev alıyorum; sahada edindiğim otomasyon, enerji ve haberleşme deneyimini dağıtım tarafına taşıyorum."
+   "rol": "Elektrik-Elektronik Mühendisi",
+   "yer": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş. · Eskişehir, Türkiye",
+   "metin": "Alçak ve orta gerilim şebeke projelerini inceliyor, yüklenici işlerini sahada denetliyorum."
   },
   {
    "tarih": "EYLÜL 2020 — ARALIK 2026",
-   "rol": "Elektrik Elektronik Mühendisi",
+   "rol": "Kurucu Ortak (Ekim 2025'e kadar) · Elektrik-Elektronik Mühendisi",
    "yer": "Doka Mühendislik · Eskişehir, Türkiye",
    "metin": "Savunma, enerji ve üretim sektörlerinde konsept aşamasından devreye almaya kadar robotik ve endüstriyel otomasyon projeleri yürüttüm.",
    "maddeler": "basarilar"
@@ -489,7 +489,7 @@ export const VERI = {
   },
   {
    "k": "ŞU AN",
-   "v": "OEDAŞ · Sistem İşletme Uzm. Yrd."
+   "v": "OEDAŞ · Elektrik-Elektronik Müh."
   },
   {
    "k": "DURUM",
