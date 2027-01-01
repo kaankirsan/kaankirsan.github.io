@@ -14,7 +14,7 @@ export const KISI_EN = {
  "simdi": {
   "kurum": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş.",
   "kisa": "OEDAŞ",
-  "birim": "Investment Planning",
+  "birim": "Eskişehir",
   "rol": "Electrical and Electronics Engineer",
   "bas": "DEC 2026"
  },
@@ -27,7 +27,7 @@ export const KISI_EN = {
   "metin": "From power distribution to defense test systems, from production lines to robots: I am an Electrical and Electronics Engineer who builds hardware, panels, PLC/SCADA and software end to end and hands them over running in the field."
  },
  "hakkimda": [
-  "Since December 2026 I have been working in the Investment Planning unit at OEDAŞ. Before that, I spent six years at Doka Mühendislik, as co-founder until October 2025, delivering industrial automation and robotics projects. Computer vision, motor control and PLC systems are my core areas of expertise; I also build in embedded systems, IoT and web development.",
+  "Since December 2026 I have been working as an Electrical and Electronics Engineer at OEDAŞ. Before that, I spent six years at Doka Mühendislik, as co-founder until October 2025, delivering industrial automation and robotics projects. Computer vision, motor control and PLC systems are my core areas of expertise; I also build in embedded systems, IoT and web development.",
   "I am dynamic, make data-driven decisions and stay calm under pressure. My goal is to add value in interdisciplinary teams that push technological boundaries and hold high quality standards."
  ],
  "iletisim": [
@@ -68,8 +68,8 @@ export const KISI_EN = {
    "tarih": "DEC 2026 — PRESENT",
    "guncel": true,
    "rol": "Electrical and Electronics Engineer",
-   "yer": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş. · Investment Planning",
-   "metin": "I review low and medium voltage network investment projects and inspect contractors' work on site."
+   "yer": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş. · Eskişehir, Türkiye",
+   "metin": "I review low and medium voltage network projects and inspect contractors' work on site."
   },
   {
    "tarih": "SEP 2020 — DEC 2026",

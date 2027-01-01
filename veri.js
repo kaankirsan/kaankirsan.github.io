@@ -19,7 +19,7 @@ export const KISI = {
  "simdi": {
   "kurum": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş.",
   "kisa": "OEDAŞ",
-  "birim": "Yatırım Planlama",
+  "birim": "Eskişehir",
   "rol": "Elektrik-Elektronik Mühendisi",
   "bas": "ARALIK 2026"
  },
@@ -32,7 +32,7 @@ export const KISI = {
   "metin": "Elektrik dağıtımından savunma test sistemlerine, üretim hatlarından robotlara; donanım, pano, PLC/SCADA ve yazılımı tek elden kurup sahada çalışır halde teslim eden bir Elektrik-Elektronik Mühendisiyim."
  },
  "hakkimda": [
-  "Aralık 2026'dan bu yana OEDAŞ'ın Yatırım Planlama biriminde çalışıyorum. Öncesinde altı yıl, Ekim 2025'e kadar kurucu ortak olarak, Doka Mühendislik'te endüstriyel otomasyon ve robotik projeleri yürüttüm. Görüntü işleme, motor kontrolü ve PLC sistemleri temel uzmanlık alanlarım; gömülü sistemler, IoT ve web geliştirme tarafında da üretim yapıyorum.",
+  "Aralık 2026'dan bu yana OEDAŞ'ta Elektrik-Elektronik Mühendisi olarak çalışıyorum. Öncesinde altı yıl, Ekim 2025'e kadar kurucu ortak olarak, Doka Mühendislik'te endüstriyel otomasyon ve robotik projeleri yürüttüm. Görüntü işleme, motor kontrolü ve PLC sistemleri temel uzmanlık alanlarım; gömülü sistemler, IoT ve web geliştirme tarafında da üretim yapıyorum.",
   "Dinamik, veriye dayalı karar alan ve kriz anlarında soğukkanlılığını koruyan bir yapım var. Amacım teknolojik sınırları zorlayan, yüksek kalite standartlarına sahip disiplinlerarası ekiplerde değer yaratmak."
  ],
  "iletisim": [
@@ -73,8 +73,8 @@ export const KISI = {
    "tarih": "ARALIK 2026 — GÜNÜMÜZ",
    "guncel": true,
    "rol": "Elektrik-Elektronik Mühendisi",
-   "yer": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş. · Yatırım Planlama",
-   "metin": "Alçak ve orta gerilim şebeke yatırım projelerini inceliyor, yüklenici işlerini sahada denetliyorum."
+   "yer": "OEDAŞ · Osmangazi Elektrik Dağıtım A.Ş. · Eskişehir, Türkiye",
+   "metin": "Alçak ve orta gerilim şebeke projelerini inceliyor, yüklenici işlerini sahada denetliyorum."
   },
   {
    "tarih": "EYLÜL 2020 — ARALIK 2026",
